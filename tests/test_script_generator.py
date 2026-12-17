@@ -6,7 +6,7 @@ Verifies:
   - 5 images / 5 features (features grouped/merged)
   - 8 images / 6 features
   - 2 images / 3 features (image reuse warning)
-  - Total duration always in [20s, 40s] and every scene >= 3.0s
+  - Total duration targets 30s and stays in [20s, 34s]
   - Captions max 2 lines x 38 chars; no empty caption or voiceover
   - Determinism (same input -> identical output)
   - Every feature from input is included in the plan
@@ -118,7 +118,7 @@ def test_plan_4_images_3_features():
     assert any("reused" in w.lower() for w in plan.warnings)
 
     # Durations
-    assert 20.0 <= plan.total_duration <= 40.0
+    assert 20.0 <= plan.total_duration <= 34.0
     for s in plan.scenes:
         assert s.duration >= 3.0
 
@@ -130,7 +130,7 @@ def test_plan_5_images_5_features():
     plan = build_scene_plan(prop, images)
 
     assert len(plan.scenes) == 7
-    assert 20.0 <= plan.total_duration <= 40.0
+    assert 20.0 <= plan.total_duration <= 34.0
     for s in plan.scenes:
         assert s.duration >= 3.0
 
@@ -149,7 +149,7 @@ def test_plan_8_images_6_features():
     assert len(plan.scenes) == 7
     # 8 images available for 7 scenes -> no reuse warning
     assert not any("reused" in w.lower() for w in plan.warnings)
-    assert 20.0 <= plan.total_duration <= 40.0
+    assert 20.0 <= plan.total_duration <= 34.0
 
 
 def test_plan_2_images_3_features_reuse_warning():
@@ -176,7 +176,10 @@ def test_caption_and_voiceover_constraints():
             assert len(line) <= 38, f"Scene {i} line '{line}' is {len(line)} chars (max 38)"
 
         words = s.voiceover.split()
-        assert len(words) <= 18, f"Scene {i} voiceover has {len(words)} words (max 18)"
+        sentences = [x.strip() for x in s.voiceover.split(".") if x.strip()]
+        assert len(sentences) == 2, f"Scene {i} voiceover must have two sentences"
+        assert all(len(sentence.split()) <= 14 for sentence in sentences)
+        assert len(words) <= 26, f"Scene {i} voiceover has {len(words)} words (max 26)"
 
 
 def test_deterministic_output():
@@ -201,20 +204,20 @@ def _sample_custom_script() -> dict:
     return {
         "title": {
             "caption": "Maple Residency\nIndependent House",
-            "voiceover": "Welcome to Maple Residency, an independent house in Sector 150, Noida.",
+            "voiceover": "Welcome to Maple Residency, an independent house in Sector 150, Noida. Let us take a quick tour.",
         },
         "features": [
-            {"caption": "Spacious kitchen", "voiceover": "Start your day in a spacious kitchen."},
-            {"caption": "Comfortable bedroom", "voiceover": "Unwind in a comfortable bedroom."},
-            {"caption": "Clean bathroom", "voiceover": "A clean bathroom completes the home."},
+            {"caption": "Spacious kitchen", "voiceover": "Start your day in a spacious kitchen. Made for everyday cooking."},
+            {"caption": "Comfortable bedroom", "voiceover": "Unwind in a comfortable bedroom. A place to rest after a long day."},
+            {"caption": "Clean bathroom", "voiceover": "A clean bathroom completes the home. Simple and ready for daily use."},
         ],
         "price_location": {
             "caption": "₹85,00,000\nSector 150, Noida",
-            "voiceover": "Priced at 85 lakh rupees, in Sector 150, Noida.",
+            "voiceover": "Priced at 85 lakh rupees, in Sector 150, Noida. Come and see it in person.",
         },
         "cta": {
             "caption": "Book a site visit today\n+91-00000-00000",
-            "voiceover": "Book a site visit today. Contact details are on screen.",
+            "voiceover": "Book a site visit today and see Maple Residency in person. Contact details are on screen.",
         },
     }
 
@@ -237,11 +240,11 @@ def test_custom_script_used_when_valid():
 
     # Check that custom lines were used
     assert plan.scenes[0].caption == "Maple Residency\nIndependent House"
-    assert plan.scenes[0].voiceover == "Welcome to Maple Residency, an independent house in Sector 150, Noida."
+    assert plan.scenes[0].voiceover == _sample_custom_script()["title"]["voiceover"]
     assert plan.scenes[1].caption == "Spacious kitchen"
-    assert plan.scenes[1].voiceover == "Start your day in a spacious kitchen."
+    assert plan.scenes[1].voiceover == _sample_custom_script()["features"][0]["voiceover"]
     assert plan.scenes[4].caption == "₹85,00,000\nSector 150, Noida"
-    assert plan.scenes[4].voiceover == "Priced at 85 lakh rupees, in Sector 150, Noida."
+    assert plan.scenes[4].voiceover == _sample_custom_script()["price_location"]["voiceover"]
 
 
 def test_invalid_custom_line_invented_number_falls_back_for_that_scene_only():
@@ -264,7 +267,7 @@ def test_invalid_custom_line_invented_number_falls_back_for_that_scene_only():
 
     # Feature scenes still used custom lines
     assert plan.scenes[1].caption == "Spacious kitchen"
-    assert plan.scenes[1].voiceover == "Start your day in a spacious kitchen."
+    assert plan.scenes[1].voiceover == "Start your day in a spacious kitchen. Made for everyday cooking."
     assert any("custom script used for 5 scenes" in w.lower() for w in plan.warnings)
 
 
@@ -296,7 +299,7 @@ def test_custom_line_exceeding_limits_falls_back_for_that_scene_only():
     prop.features = ["Spacious kitchen", "Comfortable bedroom", "Clean bathroom"]
     prop.contact = "+91-00000-00000"
     cs = _sample_custom_script()
-    # Voiceover exceeding 18 words
+    # Voiceover exceeding sentence length and total word limits
     cs["features"][0]["voiceover"] = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen."
     prop.custom_script = cs
 
@@ -437,24 +440,23 @@ def test_title_voiceover_tagline_dropped_if_too_long():
     prop = _make_prop(num_features=3)
     prop.name = "Maple Residency"
     prop.property_type = "Independent House"
-    # Long tagline pushing total title VO over 18 words
+    # A tagline is not added to spoken copy because sentence two has a restricted scope.
     prop.tagline = "Where luxury meets comfort in an expansive green setting surrounded by calm lakes"
     plan = build_scene_plan(prop, [Path(f"img_{i}.jpg") for i in range(5)])
 
     title_scene = plan.scenes[0]
-    # Tagline dropped from voiceover so voiceover stays <= 18 words
-    assert len(title_scene.voiceover.split()) <= 18
+    assert len(title_scene.voiceover.split()) <= 26
     assert "calm lakes" not in title_scene.voiceover
     assert "an independent house" in title_scene.voiceover
     # Tagline is still kept on screen (in caption)
     assert prop.tagline in title_scene.caption or prop.name in title_scene.caption
 
-    # Short tagline kept in voiceover
+    # Short tagline remains on screen and does not alter the spoken copy.
     prop_short = _make_prop(num_features=3)
     prop_short.name = "Maple Residency"
     prop_short.property_type = "Independent House"
     prop_short.tagline = "Feels like home"
     plan_short = build_scene_plan(prop_short, [Path(f"img_{i}.jpg") for i in range(5)])
-    assert "Feels like home." in plan_short.scenes[0].voiceover
+    assert len(plan_short.scenes[0].voiceover.split(".")) == 3
 
 

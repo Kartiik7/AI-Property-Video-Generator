@@ -116,3 +116,53 @@ def test_template_output_always_passes_fact_check(sample_prop):
 
         ok_vo, prob_vo = check_text(scene.voiceover, allowed)
         assert ok_vo, f"Scene {i+1} voiceover failed fact check: {prob_vo}"
+
+
+def test_sample_voiceover_sentences_are_fact_checked_individually():
+    import re
+    from src.input_loader import load_from_json
+
+    root = Path(__file__).resolve().parent.parent
+    samples = [
+        (root / "input/samples/house_1/property.json", root / "input/samples/house_1/images"),
+        (root / "input/samples/house_2/property.json", root / "input/samples/house_2/images"),
+        (root / "input/samples/house_2/property_template.json", root / "input/samples/house_2/images"),
+    ]
+    for data_path, image_dir in samples:
+        result = load_from_json(data_path, image_dir)
+        assert result.ok, result.errors
+        plan = build_scene_plan(result.property, result.images)
+        allowed = extract_allowed_facts(result.property)
+        for scene in plan.scenes:
+            sentences = [line.strip() for line in re.split(r"(?<=[.!?])\s+", scene.voiceover) if line.strip()]
+            assert len(sentences) == 2, scene.voiceover
+            assert all(len(line.split()) <= 14 for line in sentences)
+            assert len(scene.voiceover.split()) <= 26
+            for line in sentences:
+                ok, problems = check_text(line, allowed)
+                assert ok, f"{data_path.name}: {line!r} failed fact check: {problems}"
+
+
+def test_sample_voiceover_sentences_are_fact_checked_individually():
+    import re
+    from src.input_loader import load_from_json
+
+    root = Path(__file__).resolve().parent.parent
+    samples = [
+        (root / "input/samples/house_1/property.json", root / "input/samples/house_1/images"),
+        (root / "input/samples/house_2/property.json", root / "input/samples/house_2/images"),
+        (root / "input/samples/house_2/property_template.json", root / "input/samples/house_2/images"),
+    ]
+    for data_path, image_dir in samples:
+        result = load_from_json(data_path, image_dir)
+        assert result.ok, result.errors
+        plan = build_scene_plan(result.property, result.images)
+        allowed = extract_allowed_facts(result.property)
+        for scene in plan.scenes:
+            sentences = [line.strip() for line in re.split(r"(?<=[.!?])\s+", scene.voiceover) if line.strip()]
+            assert len(sentences) == 2, scene.voiceover
+            assert all(len(line.split()) <= 14 for line in sentences)
+            assert len(scene.voiceover.split()) <= 26
+            for line in sentences:
+                ok, problems = check_text(line, allowed)
+                assert ok, f"{data_path.name}: {line!r} failed fact check: {problems}"

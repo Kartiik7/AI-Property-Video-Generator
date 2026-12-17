@@ -159,10 +159,15 @@ def _validate_scene_copy(
         if len(line) > 38:
             problems.append(f"caption line {l_idx} has {len(line)} characters (maximum 38 characters allowed)")
 
-    # Voiceover layout limits: max 18 words
+    # Voiceover layout limits: exactly two sentences, each <=14 words, <=26 total.
     vo_words = voiceover.split()
-    if len(vo_words) > 18:
-        problems.append(f"voiceover has {len(vo_words)} words (maximum 18 words allowed)")
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", voiceover.strip()) if s.strip()]
+    if len(sentences) != 2:
+        problems.append(f"voiceover has {len(sentences)} sentences (exactly 2 required)")
+    if any(len(sentence.split()) > 14 for sentence in sentences):
+        problems.append("voiceover sentence exceeds 14 words")
+    if len(vo_words) > 26:
+        problems.append(f"voiceover has {len(vo_words)} words (maximum 26 words allowed)")
 
     # Phone number in voiceover check: "never speak the phone number"
     if prop.contact:
@@ -181,6 +186,10 @@ def _validate_scene_copy(
     ok_v, prob_v = check_text(voiceover, allowed_facts)
     for p in prob_v:
         problems.append(f"voiceover {_format_problem_for_prompt(p)}")
+    for sentence_idx, sentence in enumerate(sentences, 1):
+        _, line_problems = check_text(sentence, allowed_facts)
+        for p in line_problems:
+            problems.append(f"voiceover sentence {sentence_idx} {_format_problem_for_prompt(p)}")
 
     return len(problems) == 0, problems
 
@@ -460,10 +469,11 @@ def generate_scene_copy(
         "'RERA approved', 'near metro', 'limited time offer', or 'investment return' unless they explicitly appear in the facts.\n"
         "3. Natural spoken English: write concise, conversational narration. Vary the wording between scenes.\n"
         "4. Caption limits: maximum 2 lines, maximum 38 characters per line. Use \\n for line breaks.\n"
-        "5. Voiceover limits: maximum 18 words, short natural single sentence.\n"
-        "6. Never speak the phone number in the voiceover (refer to contact details on screen instead). "
+        "5. Voiceover must be exactly two short sentences, each at most 14 words and 26 words total.\n"
+        "6. Sentence two may only describe the everyday purpose of the shown room, refer to the property's name/type/location, or invite a visit. Add no new facts, numbers, sizes, distances, amenities, or factual adjectives.\n"
+        "7. Never speak the phone number in the voiceover (refer to contact details on screen instead). "
         "Phone numbers may appear on the on-screen caption.\n"
-        "7. Output format: Return strictly valid JSON with no markdown wrapping and no commentary:\n"
+        "8. Output format: Return strictly valid JSON with no markdown wrapping and no commentary:\n"
         '{"scenes": [{"scene_index": 1, "caption": "...", "voiceover": "..."}]}'
     )
 
@@ -550,7 +560,9 @@ def generate_scene_copy(
             "Rules:\n"
             "- Use ONLY the provided property facts (no invented numbers, distances, amenities, or promises).\n"
             "- Absolutely no prohibited buzzwords (luxury, premium, best in class, guaranteed).\n"
-            "- Captions max 2 lines x 38 chars; voiceover max 18 words; never speak the phone number.\n"
+            "- Captions max 2 lines x 38 chars; voiceover exactly 2 sentences, each max 14 words and 26 total.\n"
+            "- Sentence two may only describe room purpose, mention property name/type/location, or invite a visit; add no new facts.\n"
+            "- Never speak the phone number.\n"
             "Return strictly valid JSON with corrected scenes:\n"
             '{"scenes": [{"scene_index": <int>, "caption": "...", "voiceover": "..."}]}'
         )

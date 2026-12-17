@@ -6,9 +6,9 @@ Features:
   - Voice verification with fallback: en-IN-NeerjaNeural -> en-IN fallback -> en-US-JennyNeural
   - Spoken text normalization (24/7, &, BHK, sq ft, rupee symbols, phone number stripping)
   - SHA256 disk caching in output/.cache/tts for rapid rebuilds
-  - Timeline sync: scene_duration = max(planned, narration + 0.7s)
-  - Speed-up optimization (+12% rate limit) and pause trimming when timeline exceeds 40s
-  - Background music mixing: looping/trimming, 1s fade-in, 1.5s fade-out, ducking / volume scaling
+  - Timeline sync: scene_duration = max(planned, narration + 0.5s)
+  - Speed-up optimization (up to +12%) and pause trimming when timeline exceeds 34s
+  - Background music mixing: recursive discovery, fades, smooth narration ducking, safe volume
   - Graceful degradation: narration or music failures log clear warnings and continue
 """
 
@@ -21,6 +21,7 @@ import concurrent.futures
 import base64
 import json
 import wave
+import numpy as np
 import time
 import random
 import urllib.request
@@ -496,7 +497,8 @@ def build_audio_tracks(
     Maintains voice consistency: never mixes voices within one video.
     If Gemini fails for ANY scene, retries once with backoff; if it still fails,
     regenerates ALL scenes with edge-tts and records ONE warning.
-    If both fail, falls back to silent video.
+    If narration fails, music remains available; if music fails, narration remains.
+    Narration stays at unity gain and only the music is ducked or attenuated.
 
     Returns:
         (composite_audio_or_none, updated_scene_durations)
@@ -554,11 +556,7 @@ def build_audio_tracks(
                     break
 
             if gemini_failed:
-                # Add ONE warning for Gemini failure and regenerate ALL scenes with edge-tts
-                warn_msg = f"Gemini TTS failed ({gemini_err_str}); regenerated all narration with edge-tts."
-                if not any("Gemini TTS failed" in w for w in warnings):
-                    warnings.append(warn_msg)
-
+                # Retry every scene with Edge; report once after knowing whether fallback worked.
                 narration_files = [None] * num_scenes
                 narration_durations = [0.0] * num_scenes
 
@@ -585,7 +583,7 @@ def build_audio_tracks(
                         break
 
                 if edge_failed:
-                    warn_silent = "Narration unavailable; exporting without narration."
+                    warn_silent = "Narration unavailable; Gemini and Edge TTS failed. Exporting with music only."
                     if warn_silent not in warnings:
                         warnings.append(warn_silent)
                     narration_files = [None] * num_scenes
@@ -595,6 +593,9 @@ def build_audio_tracks(
                     actual_voice = "none"
                     actual_model = "none"
                 else:
+                    warn_msg = f"Gemini TTS failed ({gemini_err_str}); regenerated all narration with edge-tts."
+                    if warn_msg not in warnings:
+                        warnings.append(warn_msg)
                     actual_provider = "edge"
                     actual_voice = edge_voice
                     actual_model = "edge-tts"
@@ -646,74 +647,80 @@ def build_audio_tracks(
     plan.metadata["tts_model"] = actual_model
 
     # ── 2. Sync scene durations ─────────────────────────────────────────────
-    # Base formula: scene duration = max(planned duration, narration length + 0.7 s)
+    # Keep half a second after each spoken line; never shorten narration.
     scene_durations: list[float] = []
     for i, scene in enumerate(plan.scenes):
         vo_len = narration_durations[i]
         if vo_len > 0:
-            d = max(scene.duration, vo_len + 0.7)
+            d = max(scene.duration, vo_len + 0.5)
         else:
             d = scene.duration
         scene_durations.append(round(d, 2))
 
     total_dur = sum(scene_durations)
 
-    # ── 3. Duration Budget Management (Hard Cap 45s, Target <= 40s) ────────
-    if total_dur > 40.0 and any(d > 0 for d in narration_durations):
+    # ── 3. Duration Budget Management (target 30s, maximum 34s) ────────
+    if total_dur > 34.0 and any(d > 0 for d in narration_durations):
         # Step A: Speed up TTS rate up to +12%
-        extra_speed = min(12, int(round((total_dur - 40.0) / total_dur * 100)) + 4)
+        extra_speed = min(12, int(round((total_dur - 30.0) / total_dur * 100)) + 4)
         target_rate = min(base_rate + extra_speed, 12)
 
-        if target_rate > base_rate and not tts_failed:
-            logger.info("Total duration %.1fs exceeds 40s. Re-synthesizing TTS at rate +%d%%", total_dur, target_rate)
+        if target_rate > base_rate:
+            logger.info("Total duration %.1fs exceeds 34s. Re-synthesizing TTS at rate +%d%%", total_dur, target_rate)
+            speed_voice = actual_voice if actual_provider == "edge" else resolve_voice(None)
+            fast_files: list[Path | None] = [None] * num_scenes
+            fast_durations = list(narration_durations)
+            speedup_succeeded = True
             for i, scene in enumerate(plan.scenes):
-                if narration_durations[i] > 0:
-                    audio_file = temp_dir / f"scene_{i+1}_vo_fast.mp3"
-                    try:
-                        synthesize_voiceover(
-                            text=scene.voiceover,
-                            out_path=audio_file,
-                            voice=voice,
-                            rate=target_rate,
-                        )
-                        with AudioFileClip(str(audio_file)) as clip:
-                            fast_dur = float(clip.duration)
-                        narration_files[i] = audio_file
-                        narration_durations[i] = fast_dur
-                    except Exception:
-                        pass
+                if narration_durations[i] <= 0:
+                    continue
+                audio_file = temp_dir / f"scene_{i+1}_vo_fast.mp3"
+                try:
+                    synthesize_voiceover(
+                        text=scene.voiceover,
+                        out_path=audio_file,
+                        voice=speed_voice,
+                        rate=target_rate,
+                        provider="edge",
+                    )
+                    with AudioFileClip(str(audio_file)) as clip:
+                        fast_durations[i] = float(clip.duration)
+                    fast_files[i] = audio_file
+                except Exception:
+                    speedup_succeeded = False
+                    break
+
+            if speedup_succeeded:
+                narration_files = fast_files
+                narration_durations = fast_durations
+                if actual_provider == "gemini":
+                    actual_provider = "edge"
+                    actual_voice = speed_voice
+                    actual_model = "edge-tts"
+                    warnings.append("Gemini narration exceeded the duration budget; all scenes were regenerated with one Edge voice for consistency.")
 
             # Recalculate scene durations after speed-up
             scene_durations = [
-                round(max(plan.scenes[i].duration, narration_durations[i] + 0.7), 2)
+                round(max(plan.scenes[i].duration, narration_durations[i] + 0.5), 2)
                 if narration_durations[i] > 0 else round(plan.scenes[i].duration, 2)
                 for i in range(num_scenes)
             ]
             total_dur = sum(scene_durations)
 
-        # Step B: Trim pauses if still > 40s (never cut speech: min padding narration + 0.4s)
-        if total_dur > 40.0:
-            excess = total_dur - 40.0
-            new_durations = []
+        # Trim only scene padding. Speech is never cut.
+        if total_dur > 34.0:
+            excess = total_dur - 34.0
             for i in range(num_scenes):
-                vo_len = narration_durations[i]
-                current_d = scene_durations[i]
-                if vo_len > 0:
-                    min_allowed = vo_len + 0.4
-                    can_trim = max(0.0, current_d - min_allowed)
-                    trim_amt = min(can_trim, excess / num_scenes)
-                    new_durations.append(round(current_d - trim_amt, 2))
-                else:
-                    new_durations.append(current_d)
-            scene_durations = new_durations
+                voice_len = narration_durations[i]
+                minimum = voice_len + 0.5 if voice_len > 0 else 0.0
+                trim = min(max(0.0, scene_durations[i] - minimum), excess)
+                scene_durations[i] = round(scene_durations[i] - trim, 2)
+                excess -= trim
+                if excess <= 0:
+                    break
             total_dur = sum(scene_durations)
-
-        # Step C: Hard cap at 45.0s with warning
-        if total_dur > 45.0:
-            warnings.append(f"Total video duration ({total_dur:.1f}s) exceeded 45s limit; capped at 45.0s.")
-            scale = 45.0 / total_dur
-            scene_durations = [round(d * scale, 2) for d in scene_durations]
-            total_dur = sum(scene_durations)
+        if total_dur > 34.0:
+            warnings.append(f"Narration requires {total_dur:.1f}s after +12% speed-up; speech was preserved and the 34s target could not be met.")
 
     # Update plan.scenes durations in place
     for i, s in enumerate(plan.scenes):
@@ -721,6 +728,7 @@ def build_audio_tracks(
 
     # ── 4. Build Narration Composite Audio Clip ─────────────────────────────
     audio_clips_to_mix: list[AudioClip] = []
+    narration_intervals: list[dict[str, float]] = []
     current_time = 0.0
 
     has_narration = False
@@ -733,10 +741,13 @@ def build_audio_tracks(
                 start_offset = current_time + 0.3
                 vo_clip = vo_clip.with_start(start_offset)
                 audio_clips_to_mix.append(vo_clip)
+                narration_intervals.append({"start": round(start_offset, 3), "end": round(start_offset + narration_durations[i], 3)})
                 has_narration = True
             except Exception as exc:
                 logger.warning("Could not load narration clip %s: %s", afile, exc)
         current_time += sc_dur
+
+    plan.metadata["narration_intervals"] = narration_intervals
 
     narration_track: AudioClip | None = None
     if audio_clips_to_mix:
@@ -745,19 +756,47 @@ def build_audio_tracks(
     # ── 5. Background Music Mixing ──────────────────────────────────────────
     music_track: AudioClip | None = None
     if not no_music:
+        warnings_before_resolve = len(warnings)
         resolved_music = _resolve_music_file(music_path, warnings)
         if resolved_music:
+            plan.metadata["music_path"] = str(resolved_music)
+            intervals = []
+            timeline = 0.0
+            for idx, duration in enumerate(scene_durations):
+                if narration_files[idx] is not None:
+                    intervals.append((timeline + 0.3, timeline + 0.3 + narration_durations[idx]))
+                timeline += duration
             music_track = load_background_music(
                 music_file=resolved_music,
                 target_duration=plan.total_duration,
                 has_narration=has_narration,
+                narration_intervals=intervals,
                 warnings=warnings,
             )
+        else:
+            plan.metadata["music_path"] = None
+            warning = "No background music found in assets/"
+            if len(warnings) == warnings_before_resolve and warning not in warnings:
+                warnings.append(warning)
 
     # ── 6. Combine Narration + Music ────────────────────────────────────────
     final_audio: AudioClip | None = None
     if narration_track and music_track:
-        final_audio = CompositeAudioClip([music_track, narration_track])
+        # Leave narration at unity gain. If the sum could exceed full scale,
+        # reduce only the music sample to fit the remaining headroom.
+        def protect_narration(get_music_frame, t):
+            music_samples = get_music_frame(t)
+            narration_samples = narration_track.get_frame(t)
+            music_array = np.asarray(music_samples)
+            narration_array = np.asarray(narration_samples)
+            narration_peak = np.max(np.abs(narration_array), axis=-1, keepdims=True)
+            music_peak = np.max(np.abs(music_array), axis=-1, keepdims=True)
+            headroom = np.maximum(0.0, 1.0 - narration_peak)
+            factor = np.minimum(1.0, headroom / np.maximum(music_peak, 1e-12))
+            return music_array * factor
+
+        safe_music = music_track.transform(protect_narration, keep_duration=True)
+        final_audio = CompositeAudioClip([narration_track, safe_music])
     elif narration_track:
         final_audio = narration_track
     elif music_track:
@@ -770,6 +809,7 @@ def load_background_music(
     music_file: Path | str,
     target_duration: float,
     has_narration: bool = False,
+    narration_intervals: list[tuple[float, float]] | None = None,
     warnings: list[str] | None = None,
 ) -> AudioClip | None:
     """Load, loop or trim, duck, and fade background music safely.
@@ -780,18 +820,46 @@ def load_background_music(
         warnings = []
     try:
         raw_music = AudioFileClip(str(music_file))
-        vol_factor = 0.10 if has_narration else 0.18
+        if raw_music.duration <= 0:
+            raise ValueError("audio file has no usable duration")
+        # Decode an initial frame now so corrupt input falls back to narration-only.
+        raw_music.get_frame(min(0.1, max(0.0, raw_music.duration - 0.001)))
+        vol_factor = 0.16
 
         if raw_music.duration < target_duration:
             looped = raw_music.with_effects([afx.AudioLoop(duration=target_duration)])
         else:
             looped = raw_music.subclipped(0, target_duration)
 
-        return looped.with_effects([
+        faded = looped.with_effects([
             afx.AudioFadeIn(1.0),
             afx.AudioFadeOut(1.5),
-            afx.MultiplyVolume(vol_factor),
         ])
+        intervals = narration_intervals or ([] if not has_narration else [(0.3, target_duration)])
+
+        def volume_factor(t):
+            times = np.asarray(t)
+            scalar = times.ndim == 0
+            flat_times = np.atleast_1d(times).astype(float)
+            factors = np.full(flat_times.shape, vol_factor, dtype=float)
+            for start, end in intervals:
+                ramp = 0.3
+                down = np.clip((flat_times - start) / ramp, 0.0, 1.0)
+                up = np.clip((end - flat_times) / ramp, 0.0, 1.0)
+                duck = np.minimum(down, up)
+                factors = np.minimum(factors, vol_factor + (0.07 - vol_factor) * duck)
+            if scalar:
+                return float(factors[0])
+            return factors
+
+        def apply_volume(get_frame, t):
+            samples = get_frame(t)
+            factors = np.asarray(volume_factor(t))
+            if factors.ndim == 0:
+                return samples * float(factors)
+            return samples * factors.reshape((-1,) + (1,) * (np.asarray(samples).ndim - 1))
+
+        return faded.transform(apply_volume, keep_duration=True)
     except Exception as exc:
         logger.warning("Could not process background music file '%s': %s", music_file, exc)
         warn_msg = f"Could not load background music ({exc}); continuing without music."
@@ -803,7 +871,7 @@ def load_background_music(
 # ── Music File Resolver ────────────────────────────────────────────────────
 
 def _resolve_music_file(custom_path: Path | str | None, warnings: list[str]) -> Path | None:
-    """Find background music file from custom path or default assets/music folder."""
+    """Find user override or preferred supported audio anywhere under assets/."""
     if custom_path:
         p = Path(custom_path)
         if p.exists() and p.is_file():
@@ -811,14 +879,18 @@ def _resolve_music_file(custom_path: Path | str | None, warnings: list[str]) -> 
         warnings.append(f"Specified music file '{custom_path}' does not exist; skipping music.")
         return None
 
-    # Search default assets/music folder
-    assets_dir = Path("assets/music")
+    assets_dir = Path("assets")
     if not assets_dir.exists():
         return None
 
-    music_exts = {".mp3", ".wav", ".m4a"}
-    for f in assets_dir.iterdir():
-        if f.is_file() and not f.name.startswith(".") and f.suffix.lower() in music_exts:
-            return f
+    music_exts = {".mp3", ".wav", ".m4a", ".ogg", ".aac"}
+    matches = sorted(
+        (f for f in assets_dir.rglob("*") if f.is_file() and not f.name.startswith(".") and f.suffix.lower() in music_exts),
+        key=lambda f: (0 if f.parent.name.lower() == "music" and f.stem.lower() == "background" else 1, str(f).lower()),
+    )
+    return matches[0] if matches else None
 
-    return None
+
+def find_background_music(custom_path: Path | str | None = None) -> Path | None:
+    """Resolve music for UI display using the same rules as rendering."""
+    return _resolve_music_file(custom_path, [])

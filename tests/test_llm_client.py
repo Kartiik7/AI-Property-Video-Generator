@@ -57,11 +57,11 @@ def sample_prop() -> PropertyData:
 @pytest.fixture
 def skeleton() -> list[dict]:
     return [
-        {"scene_index": 1, "scene_type": "title", "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome."},
-        {"scene_index": 2, "scene_type": "feature", "feature": "Covered Parking", "caption": "Covered Parking", "voiceover": "Parking."},
-        {"scene_index": 3, "scene_type": "feature", "feature": "Modular Kitchen", "caption": "Modular Kitchen", "voiceover": "Kitchen."},
-        {"scene_index": 4, "scene_type": "price_location", "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Price."},
-        {"scene_index": 5, "scene_type": "cta", "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "CTA."},
+        {"scene_index": 1, "scene_type": "title", "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome. Come and see it in person."},
+        {"scene_index": 2, "scene_type": "feature", "feature": "Covered Parking", "caption": "Covered Parking", "voiceover": "Parking. Come and see it in person."},
+        {"scene_index": 3, "scene_type": "feature", "feature": "Modular Kitchen", "caption": "Modular Kitchen", "voiceover": "Kitchen. Come and see it in person."},
+        {"scene_index": 4, "scene_type": "price_location", "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Price. Come and see it in person."},
+        {"scene_index": 5, "scene_type": "cta", "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "CTA. Come and see it in person."},
     ]
 
 
@@ -114,11 +114,11 @@ def test_no_key_falls_back_to_template(sample_prop, skeleton):
 def test_all_valid_llm_response(sample_prop, skeleton):
     valid_content = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen. Come and see it in person."},
         ]
     })
 
@@ -142,16 +142,16 @@ def test_all_valid_llm_response(sample_prop, skeleton):
 def test_one_bad_scene_others_kept(sample_prop, skeleton):
     bad_initial = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Kitchen 500 sq ft", "voiceover": "Features a 500 sq ft modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Kitchen 500 sq ft", "voiceover": "Features a 500 sq ft modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen. Come and see it in person."},
         ]
     })
     bad_retry = json.dumps({
         "scenes": [
-            {"scene_index": 3, "caption": "Still 500 sq ft", "voiceover": "Still has number 500."},
+            {"scene_index": 3, "caption": "Still 500 sq ft", "voiceover": "Still has number 500. Come and see it in person."},
         ]
     })
 
@@ -182,16 +182,16 @@ def test_one_bad_scene_others_kept(sample_prop, skeleton):
 def test_retry_fixing_a_bad_scene(sample_prop, skeleton):
     bad_initial = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Kitchen 500 sq ft", "voiceover": "Features a 500 sq ft modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Kitchen 500 sq ft", "voiceover": "Features a 500 sq ft modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen. Come and see it in person."},
         ]
     })
     fixed_retry = json.dumps({
         "scenes": [
-            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modular kitchen."},
+            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modular kitchen. Come and see it in person."},
         ]
     })
 
@@ -226,16 +226,16 @@ def test_retry_fixing_a_bad_scene(sample_prop, skeleton):
 def test_retry_still_failing(sample_prop, skeleton):
     bad_initial = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Kitchen 500 sq ft", "voiceover": "Features 500 sq ft."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Kitchen 500 sq ft", "voiceover": "Features 500 sq ft. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen. Come and see it in person."},
         ]
     })
     still_bad_retry = json.dumps({
         "scenes": [
-            {"scene_index": 3, "caption": "Luxury Kitchen", "voiceover": "Features a luxury kitchen."},
+            {"scene_index": 3, "caption": "Luxury Kitchen", "voiceover": "Features a luxury kitchen. Come and see it in person."},
         ]
     })
 
@@ -295,11 +295,11 @@ def test_malformed_json_falls_back(sample_prop, skeleton):
 def test_default_env_uses_llm_when_key_set(sample_prop):
     valid_content = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen. Come and see it in person."},
         ]
     })
     images = [Path(f"img_{i}.jpg") for i in range(5)]
@@ -323,16 +323,16 @@ def test_custom_script_takes_priority_over_llm(sample_prop):
     sample_prop.custom_script = {
         "title": {
             "caption": "Custom Green Valley\nApartment",
-            "voiceover": "Welcome to our custom property title.",
+            "voiceover": "Welcome to our custom property title. Come and see it in person.",
         }
     }
     llm_content = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "LLM Title\nApartment", "voiceover": "LLM title voiceover."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen."},
+            {"scene_index": 1, "caption": "LLM Title\nApartment", "voiceover": "LLM title voiceover. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen. Come and see it in person."},
         ]
     })
     images = [Path(f"img_{i}.jpg") for i in range(5)]
@@ -341,7 +341,7 @@ def test_custom_script_takes_priority_over_llm(sample_prop):
         with patch("urllib.request.urlopen", return_value=_mock_http_response(llm_content)):
             plan = build_scene_plan(sample_prop, images, use_llm=True)
             assert plan.scenes[0].caption == "Custom Green Valley\nApartment"
-            assert plan.scenes[0].voiceover == "Welcome to our custom property title."
+            assert plan.scenes[0].voiceover == "Welcome to our custom property title. Come and see it in person."
             assert plan.scenes[1].caption == "Covered Parking"
             assert plan.source == "mixed (4 of 5 scenes from llm (primary))"
 
@@ -351,11 +351,11 @@ def test_custom_script_takes_priority_over_llm(sample_prop):
 def test_gemini_api_key_automatically_used(sample_prop, skeleton):
     valid_content = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, details on screen. Come and see it in person."},
         ]
     })
     recorded_req = []
@@ -381,11 +381,11 @@ def test_primary_503_then_success_on_retry(sample_prop, skeleton):
     """Primary provider returns 503 on first call, retries once with backoff, and succeeds."""
     valid_content = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen. Come and see it in person."},
         ]
     })
 
@@ -421,11 +421,11 @@ def test_primary_fails_twice_then_fallback_succeeds(sample_prop, skeleton):
     """Primary fails twice (500), then fallback provider (OpenRouter) is called and succeeds."""
     valid_content = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen. Come and see it in person."},
         ]
     })
 
@@ -512,11 +512,11 @@ def test_401_does_not_retry_and_warns(sample_prop, skeleton):
     """HTTP 401 (bad key) does not retry; warns 'check LLM_API_KEY' and moves to fallback immediately."""
     valid_content = json.dumps({
         "scenes": [
-            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen."},
+            {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+            {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+            {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+            {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+            {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen. Come and see it in person."},
         ]
     })
 
@@ -559,31 +559,31 @@ def test_401_does_not_retry_and_warns(sample_prop, skeleton):
         # Markdown fences with json tag
         "```json\n" + json.dumps({
             "scenes": [
-                {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-                {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-                {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-                {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-                {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen."},
+                {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+                {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+                {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+                {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+                {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen. Come and see it in person."},
             ]
         }) + "\n```",
         # Thinking tags (<think>...</think>) before JSON
         "<think>\nAnalyzing facts for Green Valley 2BHK in Baner...\n</think>\n" + json.dumps({
             "scenes": [
-                {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-                {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-                {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-                {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-                {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen."},
+                {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+                {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+                {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+                {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+                {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen. Come and see it in person."},
             ]
         }),
         # Thinking process and conversational text surrounding JSON block
         "Thought: Checking amenities and constraints.\nHere is the requested output:\n" + json.dumps({
             "scenes": [
-                {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner."},
-                {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle."},
-                {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen."},
-                {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner."},
-                {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen."},
+                {"scene_index": 1, "caption": "Green Valley 2BHK\nApartment", "voiceover": "Welcome to Green Valley 2BHK in Baner. Come and see it in person."},
+                {"scene_index": 2, "caption": "Covered Parking", "voiceover": "Includes covered parking for your vehicle. Come and see it in person."},
+                {"scene_index": 3, "caption": "Modular Kitchen", "voiceover": "Features a modern modular kitchen. Come and see it in person."},
+                {"scene_index": 4, "caption": "₹45,00,000\nBaner, Pune", "voiceover": "Priced at 45 lakh rupees in Baner. Come and see it in person."},
+                {"scene_index": 5, "caption": "Book a site visit today\n+91-00000-00000", "voiceover": "Book a site visit today, contact details on screen. Come and see it in person."},
             ]
         }) + "\nI hope this meets the requirements!",
     ],

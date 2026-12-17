@@ -237,6 +237,17 @@ def run_pipeline(
                 no_narration=opts.no_narration,
                 warnings=warnings,
             )
+            # Audio synthesis may change scene timing and records the exact
+            # narration windows/music source used by the exported video.
+            if opts.script_out:
+                script_path = Path(opts.script_out)
+                try:
+                    script_path.write_text(
+                        json.dumps(plan.to_dict(), indent=2, ensure_ascii=False),
+                        encoding="utf-8",
+                    )
+                except Exception as exc:
+                    warnings.append(f"Could not update final scene plan at '{script_path}': {exc}")
             timings["audio"] = round(time.perf_counter() - t0, 3)
 
             # ── Stage 4: Video Rendering ────────────────────────────────────

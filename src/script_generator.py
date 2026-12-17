@@ -10,8 +10,8 @@ Generates ScenePlan:
 Enforces:
   - Strict facts-only rule (verified via fact_checker)
   - Caption: max 2 lines, max 38 chars/line, wrapped at word boundaries
-  - Voiceover: max 18 words, short natural sentences
-  - Scene duration >= 3.0s (title/CTA min 4.0s), total between 20s and 40s
+  - Voiceover: exactly two sentences; max 14 words per sentence and 26 total
+  - Scene duration targets about 30s, between 20s and 34s
   - Deterministic variant selection (same input -> same output)
 """
 
@@ -102,7 +102,7 @@ def wrap_caption(text: str, max_lines: int = 2, max_line_len: int = 38) -> str:
     return "\n".join(lines).strip()
 
 
-def limit_words(text: str, max_words: int = 18) -> str:
+def limit_words(text: str, max_words: int = 26) -> str:
     """Ensure voiceover has at most *max_words*, preserving sentence ending."""
     words = text.split()
     if len(words) <= max_words:
@@ -147,15 +147,7 @@ def group_features(features: list[str], max_scenes: int = 4) -> list[str]:
 # ── Duration calculation ───────────────────────────────────────────────────
 
 def calculate_durations(scenes_data: list[dict]) -> list[float]:
-    """Estimate and balance durations so total is between 20.0s and 40.0s.
-
-    Rules:
-      - Raw estimate = max(3.5, words / 2.5 + 0.8)
-      - Title and CTA minimum 4.0s
-      - Scene minimum >= 3.0s
-      - If total < 20s, expand scenes evenly
-      - If total > 40s, trim pause times evenly down to 3.0s minimum
-    """
+    """Estimate scene timing from narration and balance toward a 30s video."""
     n = len(scenes_data)
     durations: list[float] = []
 
@@ -163,23 +155,14 @@ def calculate_durations(scenes_data: list[dict]) -> list[float]:
         stype = item["scene_type"]
         vo = item["voiceover"]
         words = len(vo.split())
-        est = max(3.5, (words / 2.5) + 0.8)
-        if stype in ("title", "cta"):
-            est = max(4.0, est)
+        est = max(2.0, (words / 2.5) + 0.5)
         durations.append(est)
 
     total = sum(durations)
-
-    if total < 20.0 and n > 0:
-        add_per_scene = (20.0 - total) / n
-        durations = [d + add_per_scene for d in durations]
-    elif total > 40.0 and n > 0:
-        excess = total - 40.0
-        trim_per_scene = excess / n
-        new_durations = []
-        for d in durations:
-            new_durations.append(max(3.0, d - trim_per_scene))
-        durations = new_durations
+    if n and total < 30.0:
+        durations = [d + (30.0 - total) / n for d in durations]
+    elif n and total > 30.0:
+        durations = [d * (30.0 / total) for d in durations]
 
     return [round(d, 1) for d in durations]
 
@@ -230,23 +213,15 @@ def _build_title_scene(prop: PropertyData) -> dict:
 
     ptype = format_property_type(prop.property_type)
     base_variants = [
-        f"Welcome to {prop.name}, {ptype}.",
-        f"Presenting {prop.name}, offering {ptype}.",
-        f"Discover {prop.name}, {ptype}.",
+        f"Welcome to {prop.name}.",
+        f"Presenting {prop.name}.",
+        f"Discover {prop.name}.",
     ]
     base_vo = _pick_variant(base_variants, prop.name, "title")
 
-    if prop.tagline and prop.tagline.strip():
-        tagline_clean = prop.tagline.strip().rstrip(".!?,;:") + "."
-        candidate_vo = f"{base_vo} {tagline_clean}"
-        # Keep title voiceover to max 18 words; drop tagline from VO if too long
-        if len(candidate_vo.split()) <= 18:
-            vo = candidate_vo
-        else:
-            vo = base_vo
-    else:
-        vo = base_vo
+    vo = base_vo
 
+    vo = f"{base_vo} {_pick_variant([f'Explore this {ptype.lower()}.', 'Take a quick look inside.'], prop.name, 'title_extra')}"
     return {
         "scene_type": "title",
         "caption": wrap_caption(caption_text),
@@ -257,11 +232,21 @@ def _build_title_scene(prop: PropertyData) -> dict:
 def _build_feature_scene(prop: PropertyData, feat: str, idx: int) -> dict:
     feat_text = format_feature_for_voiceover(feat).rstrip(".!?,;:")
     vo_variants = [
-        f"Highlights include {feat_text}.",
-        f"Next up: {feat_text}.",
-        f"Also featured: {feat_text}.",
+        f"Explore {feat_text}.",
+        f"See {feat_text}.",
+        f"Enjoy {feat_text}.",
     ]
-    vo = _pick_variant(vo_variants, prop.name, f"feat_{idx}")
+    base_vo = _pick_variant(vo_variants, prop.name, f"feat_{idx}")
+    room = feat.lower()
+    if "kitchen" in room:
+        extras = ["Made for cooking.", "Ready for daily cooking."]
+    elif "bedroom" in room or "bed" in room:
+        extras = ["Rest and unwind here.", "Relax here each day."]
+    elif "bathroom" in room or "bath" in room:
+        extras = ["Ready for daily use.", "Simple and practical."]
+    else:
+        extras = ["See it in person.", "Ready to explore."]
+    vo = f"{base_vo} {_pick_variant(extras, prop.name, f'feat_extra_{idx}')}"
 
     return {
         "scene_type": "feature",
@@ -293,7 +278,7 @@ def _build_cta_scene(prop: PropertyData) -> dict:
     cta_clean = prop.cta_text.strip().rstrip(".!?,;:")
     contact_part = " Contact details are on screen." if prop.contact else ""
 
-    vo = f"{cta_clean}.{contact_part}".strip()
+    vo = f"{cta_clean}. {('Contact us.' if prop.contact else 'Visit today.')}"
 
     return {
         "scene_type": "cta",
@@ -330,10 +315,15 @@ def _validate_custom_scene(
     if not cap.strip():
         problems.append("caption is empty")
 
-    # Check voiceover limits: max 18 words
+    # Voiceover limits: exactly two sentences, max 14 words each and 26 total.
     vo_words = vo.split()
-    if len(vo_words) > 18:
-        problems.append(f"voiceover has {len(vo_words)} words (max 18)")
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", vo.strip()) if s.strip()]
+    if len(sentences) != 2:
+        problems.append(f"voiceover has {len(sentences)} sentences (must have exactly 2)")
+    if any(len(sentence.split()) > 14 for sentence in sentences):
+        problems.append("voiceover sentence exceeds 14 words")
+    if len(vo_words) > 26:
+        problems.append(f"voiceover has {len(vo_words)} words (max 26)")
     if len(vo_words) == 0:
         problems.append("voiceover is empty")
 
@@ -344,6 +334,10 @@ def _validate_custom_scene(
         problems.append(f"caption fact check failed: {p}")
     for p in prob_v:
         problems.append(f"voiceover fact check failed: {p}")
+    for sentence_idx, sentence in enumerate(sentences, 1):
+        ok_line, line_problems = check_text(sentence, allowed_facts)
+        for p in line_problems:
+            problems.append(f"voiceover sentence {sentence_idx} fact check failed: {p}")
 
     if problems:
         return None, problems
@@ -573,19 +567,41 @@ def build_scene_plan(
     # ── 5. Assign images ──────────────────────────────────────────────────
     assigned_images = _assign_scene_images(scenes_data, images, warnings)
 
+    # Deterministic feature elaboration follows the actual room-tagged image.
+    if llm_scenes_used == 0:
+        for idx, data in enumerate(scenes_data):
+            if data["scene_type"] != "feature" or idx in custom_covered_indices:
+                continue
+            image_tag = assigned_images[idx].stem.lower()
+            if "kitchen" in image_tag:
+                extra = _pick_variant(["Made for everyday cooking.", "Made for daily cooking."], prop.name, f"image_kitchen_{idx}")
+            elif "bedroom" in image_tag or "bed" in image_tag:
+                extra = _pick_variant(["A place to rest and unwind.", "A place to rest each day."], prop.name, f"image_bedroom_{idx}")
+            elif "bathroom" in image_tag or "bath" in image_tag:
+                extra = _pick_variant(["Simple and ready for daily use.", "Ready for everyday use."], prop.name, f"image_bathroom_{idx}")
+            else:
+                extra = _pick_variant(["Something to see in person.", "Come see it in person."], prop.name, f"image_other_{idx}")
+            first_sentence = re.split(r"(?<=[.!?])\s+", data["voiceover"].strip(), maxsplit=1)[0]
+            data["voiceover"] = f"{first_sentence} {extra}"
+
     # ── 6. Assemble Scene objects ─────────────────────────────────────────
     final_scenes: list[Scene] = []
 
     for i, data in enumerate(scenes_data):
         cap = wrap_caption(data["caption"])
         vo = limit_words(data["voiceover"])
-        dur = max(3.0, durations[i])
+        dur = durations[i]
 
         # Self-check facts on generated copy
         ok_c, prob_c = check_text(cap, allowed_facts)
         ok_v, prob_v = check_text(vo, allowed_facts)
         for p in prob_c + prob_v:
             warnings.append(f"Fact check notice (Scene {i+1}): {p}")
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", vo.strip()) if s.strip()]
+        for sentence_idx, sentence in enumerate(sentences, 1):
+            _, line_problems = check_text(sentence, allowed_facts)
+            for problem in line_problems:
+                warnings.append(f"Fact check notice (Scene {i+1}, voiceover sentence {sentence_idx}): {problem}")
 
         final_scenes.append(
             Scene(

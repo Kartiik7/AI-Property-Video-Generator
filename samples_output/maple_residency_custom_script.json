@@ -1,6 +1,6 @@
 {
   "source": "template",
-  "total_duration": 25.0,
+  "total_duration": 32.75,
   "warnings": [
     "Custom script used for 6 scenes.",
     "Only 4 image(s) available for 6 scenes; images were reused."
@@ -10,43 +10,75 @@
       "scene_type": "title",
       "image_path": "input\\samples\\house_1\\images\\1_frontal.jpg",
       "caption": "Maple Residency\nIndependent House",
-      "voiceover": "Welcome to Maple Residency, an independent house in Sector 150, Noida.",
-      "duration": 5.2
+      "voiceover": "Welcome to Maple Residency. Explore Sector 150, Noida.",
+      "duration": 6.28
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_1\\images\\1_kitchen.jpg",
       "caption": "Spacious kitchen",
-      "voiceover": "Start your day in a spacious kitchen.",
-      "duration": 3.6
+      "voiceover": "Enjoy this spacious kitchen. Made for cooking.",
+      "duration": 4.84
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_1\\images\\1_bedroom.jpg",
       "caption": "Comfortable bedroom",
-      "voiceover": "Unwind in a comfortable bedroom.",
-      "duration": 3.5
+      "voiceover": "Relax in the comfortable bedroom. Rest and unwind.",
+      "duration": 5.11
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_1\\images\\1_bathroom.jpg",
       "caption": "Clean bathroom",
-      "voiceover": "A clean bathroom completes the home.",
-      "duration": 3.5
+      "voiceover": "See the clean bathroom. Ready for daily use.",
+      "duration": 5.0
     },
     {
       "scene_type": "price_location",
       "image_path": "input\\samples\\house_1\\images\\1_frontal.jpg",
       "caption": "₹85,00,000\nSector 150, Noida",
-      "voiceover": "Priced at 85 lakh rupees, in Sector 150, Noida.",
-      "duration": 4.4
+      "voiceover": "Priced at 85 lakh rupees. Visit Sector 150, Noida.",
+      "duration": 6.48
     },
     {
       "scene_type": "cta",
       "image_path": "input\\samples\\house_1\\images\\1_frontal.jpg",
       "caption": "Book a site visit today\n+91-00000-00000",
-      "voiceover": "Book a site visit today. Contact details are on screen.",
-      "duration": 4.8
+      "voiceover": "Book your site visit today. Contact us anytime.",
+      "duration": 5.04
     }
-  ]
+  ],
+  "metadata": {
+    "tts_provider": "edge",
+    "tts_voice": "en-IN-NeerjaNeural",
+    "tts_model": "edge-tts",
+    "narration_intervals": [
+      {
+        "start": 0.3,
+        "end": 6.08
+      },
+      {
+        "start": 6.58,
+        "end": 10.92
+      },
+      {
+        "start": 11.42,
+        "end": 16.03
+      },
+      {
+        "start": 16.53,
+        "end": 20.85
+      },
+      {
+        "start": 21.53,
+        "end": 27.51
+      },
+      {
+        "start": 28.01,
+        "end": 32.55
+      }
+    ],
+    "music_path": "assets\\music\\background.mp3"
+  }
 }

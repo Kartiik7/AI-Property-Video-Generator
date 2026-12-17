@@ -1,8 +1,8 @@
 {
   "source": "template",
-  "total_duration": 26.5,
+  "total_duration": 30.1,
   "warnings": [
-    "LLM API primary failed after retry (rate limit reached (HTTP 429)).",
+    "LLM API primary failed after retry (network error (<urlopen error [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions>)).",
     "All LLM providers failed. Falling back to template plan.",
     "Only 4 image(s) available for 6 scenes; images were reused."
   ],
@@ -11,43 +11,43 @@
       "scene_type": "title",
       "image_path": "input\\samples\\house_2\\images\\2_frontal.jpg",
       "caption": "Cedar Park Villa\nLive well, every single day",
-      "voiceover": "Welcome to Cedar Park Villa, a villa. Live well, every single day.",
-      "duration": 5.6
+      "voiceover": "Welcome to Cedar Park Villa, a villa. Let us take a quick look inside.",
+      "duration": 5.9
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_2\\images\\2_kitchen.jpg",
       "caption": "Modern kitchen",
-      "voiceover": "Also featured: modern kitchen.",
-      "duration": 3.5
+      "voiceover": "Also featured: modern kitchen. Made for everyday cooking.",
+      "duration": 3.6
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_2\\images\\2_bedroom.jpg",
       "caption": "Airy bedroom",
-      "voiceover": "Highlights include airy bedroom.",
-      "duration": 3.5
+      "voiceover": "Highlights include airy bedroom. A place to rest each day.",
+      "duration": 4.4
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_2\\images\\2_bathroom.jpg",
       "caption": "Well-kept bathroom",
-      "voiceover": "Also featured: well-kept bathroom.",
-      "duration": 3.5
+      "voiceover": "Also featured: well-kept bathroom. Simple and ready for daily use.",
+      "duration": 4.4
     },
     {
       "scene_type": "price_location",
       "image_path": "input\\samples\\house_2\\images\\2_frontal.jpg",
       "caption": "₹1,25,00,000\nSector 62, Noida",
-      "voiceover": "Available at 1 crore 25 lakh rupees in Sector 62, Noida.",
-      "duration": 5.2
+      "voiceover": "Available at 1 crore 25 lakh rupees in Sector 62, Noida. Come and see it in person.",
+      "duration": 7.1
     },
     {
       "scene_type": "cta",
       "image_path": "input\\samples\\house_2\\images\\2_frontal.jpg",
       "caption": "Call now to schedule a visit\n+91-00000-11111",
       "voiceover": "Call now to schedule a visit. Contact details are on screen.",
-      "duration": 5.2
+      "duration": 4.7
     }
   ]
 }

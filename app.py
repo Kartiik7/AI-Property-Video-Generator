@@ -20,6 +20,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from src.pipeline import run_pipeline, PipelineOptions
+from src.audio_builder import find_background_music
 from src.logger import setup_logger
 
 logger = setup_logger()
@@ -184,6 +185,11 @@ def main():
             enable_narration = st.checkbox("Include Voiceover Narration", value=True)
         with opt_col2:
             enable_music = st.checkbox("Include Background Music", value=True)
+            selected_music = find_background_music()
+            if selected_music:
+                st.caption(f"Music: {selected_music}")
+            elif enable_music:
+                st.warning("No background music found in assets/")
             resolution = st.selectbox("Resolution", ["720p (1280x720)", "1080p (1920x1080)"], index=0)
 
     # ── Generation Section ──────────────────────────────────────────────────

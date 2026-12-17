@@ -372,6 +372,9 @@ def main() -> int:
         tts_model_used = tts_meta.get("tts_model", "none")
         print(f"  TTS provider: {tts_prov}")
         print(f"  TTS voice   : {tts_voice_used}")
+        music_used = tts_meta.get("music_path")
+        music_summary = "disabled" if args.no_music or args.no_audio else (music_used or "No background music found in assets/")
+        print(f"  Music       : {music_summary}")
         if tts_prov == "gemini":
             print(f"  TTS model   : {tts_model_used}")
         print("\n  To view the video:")

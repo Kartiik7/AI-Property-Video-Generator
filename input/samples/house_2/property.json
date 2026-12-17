@@ -3,27 +3,40 @@
   "location": "Sector 62, Noida",
   "price": 12500000,
   "property_type": "Villa",
-  "features": ["Modern kitchen", "Airy bedroom", "Well-kept bathroom"],
+  "features": [
+    "Modern kitchen",
+    "Airy bedroom",
+    "Well-kept bathroom"
+  ],
   "cta_text": "Call now to schedule a visit",
   "contact": "+91-00000-11111",
   "tagline": "Live well, every single day",
   "custom_script": {
     "title": {
       "caption": "Cedar Park Villa\nA villa in Sector 62",
-      "voiceover": "Meet Cedar Park Villa, a villa in Sector 62, Noida."
+      "voiceover": "Meet Cedar Park Villa, a villa in Sector 62, Noida. Here is a quick look inside."
     },
     "features": [
-      {"caption": "Modern kitchen", "voiceover": "A modern kitchen for everyday cooking."},
-      {"caption": "Airy bedroom", "voiceover": "An airy bedroom for restful evenings."},
-      {"caption": "Well-kept bathroom", "voiceover": "A well-kept bathroom, ready to use."}
+      {
+        "caption": "Modern kitchen",
+        "voiceover": "A modern kitchen for everyday cooking. Ideal for daily meals."
+      },
+      {
+        "caption": "Airy bedroom",
+        "voiceover": "An airy bedroom for restful evenings. A calm space to end the day."
+      },
+      {
+        "caption": "Well-kept bathroom",
+        "voiceover": "A well-kept bathroom, ready to use. Simple and practical."
+      }
     ],
     "price_location": {
       "caption": "₹1,25,00,000\nSector 62, Noida",
-      "voiceover": "Priced at 1 crore 25 lakh rupees, in Sector 62, Noida."
+      "voiceover": "Priced at 1 crore 25 lakh rupees, in Sector 62, Noida. Come and see it in person."
     },
     "cta": {
       "caption": "Call now to schedule a visit\n+91-00000-11111",
-      "voiceover": "Call now to schedule a visit. Contact details are on screen."
+      "voiceover": "Call now to schedule a visit to Cedar Park Villa. Contact details are on screen."
     }
   }
 }

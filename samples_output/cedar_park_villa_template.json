@@ -1,6 +1,6 @@
 {
   "source": "template",
-  "total_duration": 26.5,
+  "total_duration": 32.6,
   "warnings": [
     "Only 4 image(s) available for 6 scenes; images were reused."
   ],
@@ -9,43 +9,75 @@
       "scene_type": "title",
       "image_path": "input\\samples\\house_2\\images\\2_frontal.jpg",
       "caption": "Cedar Park Villa\nLive well, every single day",
-      "voiceover": "Welcome to Cedar Park Villa, a villa. Live well, every single day.",
-      "duration": 5.6
+      "voiceover": "Welcome to Cedar Park Villa. Take a quick look inside.",
+      "duration": 5.7
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_2\\images\\2_kitchen.jpg",
       "caption": "Modern kitchen",
-      "voiceover": "Also featured: modern kitchen.",
-      "duration": 3.5
+      "voiceover": "Enjoy modern kitchen. Made for everyday cooking.",
+      "duration": 5.01
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_2\\images\\2_bedroom.jpg",
       "caption": "Airy bedroom",
-      "voiceover": "Highlights include airy bedroom.",
-      "duration": 3.5
+      "voiceover": "Explore airy bedroom. A place to rest each day.",
+      "duration": 5.18
     },
     {
       "scene_type": "feature",
       "image_path": "input\\samples\\house_2\\images\\2_bathroom.jpg",
       "caption": "Well-kept bathroom",
-      "voiceover": "Also featured: well-kept bathroom.",
-      "duration": 3.5
+      "voiceover": "Enjoy well-kept bathroom. Simple and ready for daily use.",
+      "duration": 5.71
     },
     {
       "scene_type": "price_location",
       "image_path": "input\\samples\\house_2\\images\\2_frontal.jpg",
       "caption": "₹1,25,00,000\nSector 62, Noida",
       "voiceover": "Available at 1 crore 25 lakh rupees in Sector 62, Noida.",
-      "duration": 5.2
+      "duration": 6.1
     },
     {
       "scene_type": "cta",
       "image_path": "input\\samples\\house_2\\images\\2_frontal.jpg",
       "caption": "Call now to schedule a visit\n+91-00000-11111",
-      "voiceover": "Call now to schedule a visit. Contact details are on screen.",
-      "duration": 5.2
+      "voiceover": "Call now to schedule a visit. Contact us.",
+      "duration": 4.9
     }
-  ]
+  ],
+  "metadata": {
+    "tts_provider": "edge",
+    "tts_voice": "en-IN-NeerjaNeural",
+    "tts_model": "edge-tts",
+    "narration_intervals": [
+      {
+        "start": 0.3,
+        "end": 4.96
+      },
+      {
+        "start": 6.0,
+        "end": 10.51
+      },
+      {
+        "start": 11.01,
+        "end": 15.69
+      },
+      {
+        "start": 16.19,
+        "end": 21.4
+      },
+      {
+        "start": 21.9,
+        "end": 27.37
+      },
+      {
+        "start": 28.0,
+        "end": 32.2
+      }
+    ],
+    "music_path": "assets\\music\\background.mp3"
+  }
 }

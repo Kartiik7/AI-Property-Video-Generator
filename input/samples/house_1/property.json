@@ -3,27 +3,40 @@
   "location": "Sector 150, Noida",
   "price": 8500000,
   "property_type": "Independent House",
-  "features": ["Spacious kitchen", "Comfortable bedroom", "Clean bathroom"],
+  "features": [
+    "Spacious kitchen",
+    "Comfortable bedroom",
+    "Clean bathroom"
+  ],
   "cta_text": "Book a site visit today",
   "contact": "+91-00000-00000",
   "tagline": "Where every room feels like home",
   "custom_script": {
     "title": {
       "caption": "Maple Residency\nIndependent House",
-      "voiceover": "Welcome to Maple Residency, an independent house in Sector 150, Noida."
+      "voiceover": "Welcome to Maple Residency. Explore Sector 150, Noida."
     },
     "features": [
-      {"caption": "Spacious kitchen", "voiceover": "Start your day in a spacious kitchen."},
-      {"caption": "Comfortable bedroom", "voiceover": "Unwind in a comfortable bedroom."},
-      {"caption": "Clean bathroom", "voiceover": "A clean bathroom completes the home."}
+      {
+        "caption": "Spacious kitchen",
+        "voiceover": "Enjoy this spacious kitchen. Made for cooking."
+      },
+      {
+        "caption": "Comfortable bedroom",
+        "voiceover": "Relax in the comfortable bedroom. Rest and unwind."
+      },
+      {
+        "caption": "Clean bathroom",
+        "voiceover": "See the clean bathroom. Ready for daily use."
+      }
     ],
     "price_location": {
       "caption": "₹85,00,000\nSector 150, Noida",
-      "voiceover": "Priced at 85 lakh rupees, in Sector 150, Noida."
+      "voiceover": "Priced at 85 lakh rupees. Visit Sector 150, Noida."
     },
     "cta": {
       "caption": "Book a site visit today\n+91-00000-00000",
-      "voiceover": "Book a site visit today. Contact details are on screen."
+      "voiceover": "Book your site visit today. Contact us anytime."
     }
   }
 }
